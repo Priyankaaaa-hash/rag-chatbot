@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuSphere RAG Chatbot</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Markdown Library (marked.js) for response rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Abstract Ambient Glow Backgrounds -->
+    <div class="glow-bg-1"></div>
+    <div class="glow-bg-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar Panel -->
+        <aside class="sidebar glass">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-brain-circuit"></i>
+                </div>
+                <div>
+                    <h1>DocuSphere</h1>
+                    <span class="sub-logo">RAG PDF Chatbot</span>
+                </div>
+            </div>
+
+            <!-- Upload Area -->
+            <div class="sidebar-section">
+                <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload Document</h3>
+                <div class="dropzone" id="dropzone">
+                    <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
+                    <i class="fa-solid fa-file-pdf file-icon"></i>
+                    <p class="dropzone-text">Drag & drop PDFs or <span class="highlight">browse</span></p>
+                    <span class="dropzone-sub">Max size 25MB</span>
+                </div>
+                <div id="uploadStatus" class="upload-status"></div>
+            </div>
+
+            <!-- Document List Area -->
+            <div class="sidebar-section files-section">
+                <h3><i class="fa-solid fa-folder-open"></i> Knowledge Base</h3>
+                <div class="document-list" id="documentList">
+                    <div class="empty-docs-state">
+                        <i class="fa-solid fa-box-open"></i>
+                        <p>No documents uploaded yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer Controls -->
+            <div class="sidebar-footer">
+                <button class="btn btn-reset" id="resetBtn">
+                    <i class="fa-solid fa-trash-can"></i> Reset Database
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+            <!-- Chat Header -->
+            <header class="chat-header glass">
+                <div class="header-status">
+                    <div class="status-indicator online"></div>
+                    <div>
+                        <h2>Conversational Assistant</h2>
+                        <p id="chatSubHeader">Ready to analyze uploaded documents</p>
+                    </div>
+                </div>
+                <div class="connection-pill">
+                    <i class="fa-solid fa-bolt"></i> Powered by FastAPI
+                </div>
+            </header>
+
+            <!-- Chat Window Messages -->
+            <div class="chat-window" id="chatWindow">
+                <!-- Welcome Message -->
+                <div class="message bot-message welcome-msg">
+                    <div class="msg-avatar">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="msg-content">
+                        <h3>Welcome to DocuSphere!</h3>
+                        <p>I am your smart document assistant. Upload your PDF manuals, books, or financial reports on the left, and ask me details about their content.</p>
+                        <p class="hint">💡 <em>I will only answer questions based on the details extracted from your documents.</em></p>
+                        
+                        <div class="quick-prompts">
+                            <span class="chip" onclick="applySuggestion('Summarize the main topics of the document.')">Summarize PDF</span>
+                            <span class="chip" onclick="applySuggestion('What are the key terms or definitions here?')">Key Definitions</span>
+                            <span class="chip" onclick="applySuggestion('List the main action items or conclusions.')">Conclusions</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature Controls Bar (single-row pill toolbar) -->
+            <div class="feature-controls">
+                <div class="ctrl-pill">
+                    <span class="ctrl-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <select id="modeSelect" class="ctrl-select">
+                        <option value="standard">💬 Standard</option>
+                        <option value="study">🎓 Study Mode</option>
+                        <option value="flashcard">🃏 Flashcards</option>
+                        <option value="mindmap">🗺️ Mind Map</option>
+                        <option value="compare">⚖️ Compare</option>
+                    </select>
+                </div>
+
+                <div class="ctrl-sep"></div>
+
+                <div class="ctrl-pill">
+                    <span class="ctrl-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                    <select id="difficultySelect" class="ctrl-select">
+                        <option value="beginner">🟢 Beginner</option>
+                        <option value="intermediate" selected>🟡 Intermediate</option>
+                        <option value="expert">🔴 Expert</option>
+                    </select>
+                </div>
+
+                <div class="ctrl-sep"></div>
+
+                <div class="ctrl-pill quiz-toggle" style="display:none;">
+                    <span class="ctrl-icon"><i class="fa-solid fa-circle-question"></i></span>
+                    <span class="ctrl-label">Quiz</span>
+                    <label class="switch">
+                        <input type="checkbox" id="quizToggle" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <span class="mode-hint" id="modeHint">💬 Ask anything from your uploaded documents.</span>
+            </div>
+
+            <!-- Chat Input Area -->
+            <div class="chat-input-area glass">
+                <form id="chatForm" class="chat-form">
+                    <textarea 
+                        id="chatInput" 
+                        placeholder="Ask a question about your uploaded documents..." 
+                        rows="1"
+                        required
+                    ></textarea>
+                    <button type="submit" class="btn btn-send" id="sendBtn" disabled>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
